@@ -98,7 +98,7 @@ enum tld_result
     TLD_RESULT_NULL,      /* URI is a NULL pointer or empty string */
     TLD_RESULT_NO_TLD,    /* no '.' in the URI */
     TLD_RESULT_BAD_URI,   /* URI includes two '.' one after another or some other problem */
-    TLD_RESULT_NOT_FOUND
+    TLD_RESULT_NOT_FOUND,
 };
 
 struct tld_info
@@ -201,7 +201,7 @@ struct invalid_domain : public std::runtime_error
 class LIBTLD_EXPORT tld_object
 {
 public:
-    tld_object(const char *domain_name = NULL);
+    tld_object(char const * domain_name = nullptr);
     tld_object(const std::string& domain_name);
     void set_domain(const char *domain_name);
     void set_domain(const std::string& domain_name);

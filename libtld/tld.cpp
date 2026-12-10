@@ -1105,27 +1105,29 @@ enum tld_result tld_next_tld(struct tld_enumeration_state * state, struct tld_in
  *
  * \include example.c
  *
- * \param[in] uri  The URI to be checked.
+ * \param[in] domain  The domain to be checked.
  * \param[out] info  A pointer to a tld_info structure to save the result.
  *
  * \return One of the TLD_RESULT_... enumeration values.
  */
-enum tld_result tld(char const * const uri, struct tld_info * info)
+enum tld_result tld(char const * const domain, struct tld_info * info)
 {
-    char const * end = uri;
-    struct tld_description const * tld;
+    char const * end(domain);
+    struct tld_description const * tld(nullptr);
     int level = 0, max_level, start_level, i, r, p, offset;
-    enum tld_result result;
+    enum tld_result result(TLD_RESULT_SUCCESS);
 
-    /* set defaults in the info structure */
+    // set defaults in the info structure
+    //
     tld_clear_info(info);
 
-    if(uri == nullptr || uri[0] == '\0')
+    if(domain == nullptr || domain[0] == '\0')
     {
         return TLD_RESULT_NULL;
     }
 
-    /* before we can go further, we want to load the TLDs file */
+    // before we can go further, we want to load the TLDs file
+    //
     result = tld_load_tlds_if_not_loaded();
     if(result != TLD_RESULT_SUCCESS)
     {
@@ -1133,7 +1135,7 @@ enum tld_result tld(char const * const uri, struct tld_info * info)
     }
 
     max_level = g_tld_file->f_header->f_tld_max_level;
-    std::vector<const char *> level_ptr(max_level);
+    std::vector<char const *> level_ptr(max_level);
     for(char const * previous_start(end); *end != '\0'; ++end)
     {
         if(*end == '.')
@@ -1144,9 +1146,9 @@ enum tld_result tld(char const * const uri, struct tld_info * info)
             }
             if(level >= max_level)
             {
-                /* At this point the maximum number of levels in the
-                 * TLDs is 7
-                 */
+                // At this point the maximum number of levels in the
+                // TLDs is 7
+                //
                 for(i = 1; i < max_level; ++i)
                 {
                     level_ptr[i - 1] = level_ptr[i];
@@ -1160,20 +1162,22 @@ enum tld_result tld(char const * const uri, struct tld_info * info)
             }
             if(level >= 2 && level_ptr[level - 2] + 1 == level_ptr[level - 1])
             {
-                /* two periods one after another */
+                // two periods one after another
+                //
                 return TLD_RESULT_BAD_URI;
             }
             previous_start = end + 1;
         }
     }
-    if(end - uri > LIBTLD_MAXIMUM_URI_LENGTH)
+    if(end - domain > LIBTLD_MAXIMUM_URI_LENGTH)
     {
         return TLD_RESULT_BAD_URI;
     }
-    /* if level is not at least 1 then there are no periods */
+
+    // if level is not at least 1 then there are no periods
+    //
     if(level == 0)
     {
-        /* no TLD */
         return TLD_RESULT_NO_TLD;
     }
 
@@ -1181,14 +1185,15 @@ enum tld_result tld(char const * const uri, struct tld_info * info)
     --level;
     r = search(g_tld_file->f_header->f_tld_start_offset,
                 g_tld_file->f_header->f_tld_end_offset,
-                level_ptr[level] + 1, (int) (end - level_ptr[level] - 1));
+                level_ptr[level] + 1, static_cast<int>(end - level_ptr[level] - 1));
     if(r == -1)
     {
-        /* unknown */
         return TLD_RESULT_NOT_FOUND;
     }
+std::cerr << "--- found [" << std::string(level_ptr[level] + 1, static_cast<int>(end - level_ptr[level] - 1)) << "]\n";
 
-    /* check for the next level if there is one */
+    // check for the next level if there is one
+    //
     for(p = r; level > 0; --level, p = r)
     {
         tld = tld_file_description(g_tld_file, r);
@@ -1209,7 +1214,7 @@ enum tld_result tld(char const * const uri, struct tld_info * info)
             break;
         }
     }
-    offset = (int) (level_ptr[level] - uri);
+    offset = static_cast<int>(level_ptr[level] - domain);
 
     /* if there are exceptions we may need to search those now if level is 0 */
     if(level == 0)
@@ -1221,8 +1226,8 @@ enum tld_result tld(char const * const uri, struct tld_info * info)
         }
         r = search(tld->f_start_offset,
                 tld->f_end_offset,
-                uri,
-                static_cast<int>(level_ptr[0] - uri));
+                domain,
+                static_cast<int>(level_ptr[0] - domain));
         if(r != -1)
         {
             p = r;
@@ -1255,7 +1260,7 @@ enum tld_result tld(char const * const uri, struct tld_info * info)
             return TLD_RESULT_NOT_FOUND;
         }
         level = start_level - tld->f_exception_level;
-        offset = static_cast<int>(level_ptr[level] - uri);
+        offset = static_cast<int>(level_ptr[level] - domain);
         info->f_status = TLD_STATUS_VALID;
         result = TLD_RESULT_SUCCESS;
         break;
@@ -1343,7 +1348,7 @@ enum tld_result tld_check_uri(const char * uri, struct tld_info * info, const ch
         }
     }
     valid = 0;
-    protocol_length = (int) (uri - p);
+    protocol_length = static_cast<int>(uri - p);
     c = tolower(*p);
     for(q = protocols; *q != '\0';)
     {
@@ -1586,8 +1591,8 @@ enum tld_result tld_check_uri(const char * uri, struct tld_info * info, const ch
  *     such functions in the tld_domain_to_lowercase() now)
  */
 
-    length = (int) (port - host);
-    if(length >= (int) (sizeof(domain) / sizeof(domain[0])))
+    length = static_cast<int>(port - host);
+    if(length >= static_cast<int>(std::size(domain))
     {
         /* sub-domains + domain + TLD is more than 255 characters?!
          * note that the host main include many %XX characters but
@@ -1607,12 +1612,20 @@ enum tld_result tld_check_uri(const char * uri, struct tld_info * info, const ch
     {
         if(host[i] == '%')
         {
-            domain[j] = (char) (h2d(host[i + 1]) * 16 + h2d(host[i + 2]));
+            c = h2d(host[i + 1]) * 16 + h2d(host[i + 2]);
             i += 2; // skip the 2 digits
         }
         else
         {
-            domain[j] = host[i];
+            c = host[i];
+        }
+        if(c >= 'A' && c <= 'Z')
+        {
+            domain[j] = c | 0x20;
+        }
+        else
+        {
+            domain[j] = c;
         }
         /* TODO: check that characters are acceptable in a domain name (done above, right?) */
     }
@@ -1635,7 +1648,7 @@ enum tld_result tld_check_uri(const char * uri, struct tld_info * info, const ch
         // (at the start of 'uri' at the start)
         //
         info->f_tld = host + info->f_offset;
-        info->f_offset = (int) (info->f_tld - p);
+        info->f_offset = static_cast<int>(info->f_tld - p);
     }
     return result;
 }

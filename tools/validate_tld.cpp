@@ -85,7 +85,7 @@ void check_uri(char const * uri)
         {
             std::cout << "URI:      " << uri << std::endl;                                      // LCOV_EXCL_LINE
             std::cout << "Category: " << static_cast<int>(info.f_category) << std::endl;        // LCOV_EXCL_LINE
-            std::cout << "Status:   " << static_cast<int>(info.f_status) << std::endl;          // LCOV_EXCL_LINE
+            std::cout << "Status:   " << static_cast<int>(info.f_status) << " -- " << tld_status_to_string(info.f_status) << std::endl;          // LCOV_EXCL_LINE
             if(info.f_country[0] != '\0')                                                       // LCOV_EXCL_LINE
             {
                 std::cout << "Country:  " << info.f_country << std::endl;                       // LCOV_EXCL_LINE
@@ -113,7 +113,36 @@ void check_uri(char const * uri)
     }
     if(result != TLD_RESULT_SUCCESS)
     {
-        std::cerr << "error: URI \"" << uri << "\" is not considered valid." << std::endl;
+        char const * detail("no detail");
+        switch(result)
+        {
+        case TLD_RESULT_SUCCESS:
+            throw std::logic_error("we enter this if-block only when not SUCCESS.");
+
+        case TLD_RESULT_INVALID:
+            detail = "invalid";
+            break;
+
+        case TLD_RESULT_NULL:
+            detail = "null (input was an empty string)";
+            break;
+
+        case TLD_RESULT_NO_TLD:
+            detail = "no TLD";
+            break;
+
+        case TLD_RESULT_BAD_URI:
+            detail = "bad URI or domain name";
+            break;
+
+        case TLD_RESULT_NOT_FOUND:
+            detail = "TLD not found";
+            break;
+
+        }
+        std::cerr << "error: URI \"" << uri << "\" is not considered valid ("
+            << detail
+            << ")." << std::endl;
         ++err_count;
     }
 }
