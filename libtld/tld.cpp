@@ -1580,6 +1580,11 @@ enum tld_result tld_check_uri(const char * uri, struct tld_info * info, const ch
 
 /** \todo
  * The following is WRONG:
+ * \li a domain name is not expected to use %XX at all...
+ * \li the better way would be to make tld() accept puny code only and let
+ *     the id2n library convert between UTF-8 and puny code (so maybe have
+ *     a tld_utf8() function) because that's rather complex and many
+ *     characters are not allowed...
  * \li the domain \%XX are not being checked properly, as it stands the
  *     characters following % can be anything!
  * \li the tld() function must be called with the characters still
@@ -1592,7 +1597,7 @@ enum tld_result tld_check_uri(const char * uri, struct tld_info * info, const ch
  */
 
     length = static_cast<int>(port - host);
-    if(length >= static_cast<int>(std::size(domain))
+    if(length >= static_cast<int>(std::size(domain)))
     {
         /* sub-domains + domain + TLD is more than 255 characters?!
          * note that the host main include many %XX characters but
