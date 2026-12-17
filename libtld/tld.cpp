@@ -1190,7 +1190,6 @@ enum tld_result tld(char const * const domain, struct tld_info * info)
     {
         return TLD_RESULT_NOT_FOUND;
     }
-std::cerr << "--- found [" << std::string(level_ptr[level] + 1, static_cast<int>(end - level_ptr[level] - 1)) << "]\n";
 
     // check for the next level if there is one
     //
