@@ -38,6 +38,10 @@ project(tld_internal_test)
 add_executable(${PROJECT_NAME}
     tld_internal_test.cpp
 )
+target_link_libraries(${PROJECT_NAME}
+    PUBLIC
+        PkgConfig::IDN2
+)
 # WARNING: we really need to depend on the `tld_data` target, but that is
 #          not possible in a parallel cmake; instead we have to depend on
 #          a previous item to create a chain of dependencies

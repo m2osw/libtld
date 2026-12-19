@@ -472,6 +472,24 @@ void test_tlds_flip()
             fprintf(stderr, "error: tld_next_tld() received a TLD_RESULT_BAD_URI which is an internal error (index, offset, or length overflow).\n");
             return;
 
+        case TLD_RESULT_BAD_DOMAIN:
+            ++g_err_count;
+            fflush(stdout);
+            fprintf(stderr, "error: tld_next_tld() received a TLD_RESULT_BAD_DOMAIN which was not expected here.\n");
+            return;
+
+        case TLD_RESULT_BAD_CHARACTER:
+            ++g_err_count;
+            fflush(stdout);
+            fprintf(stderr, "error: tld_next_tld() received a TLD_RESULT_BAD_CHARACTER which was not expected here.\n");
+            return;
+
+        case TLD_RESULT_TOO_LONG:
+            ++g_err_count;
+            fflush(stdout);
+            fprintf(stderr, "error: tld_next_tld() received a TLD_RESULT_TOO_LONG which was not expected here.\n");
+            return;
+
         case TLD_RESULT_INVALID:
             if(g_verbose || (info.f_status != TLD_STATUS_DEPRECATED
                           && info.f_status != TLD_STATUS_UNUSED

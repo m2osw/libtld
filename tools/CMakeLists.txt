@@ -85,4 +85,27 @@ install(
         runtime
 )
 
+##
+## Tool used to convert UTF-8 domain names to and from punycode
+##
+project(convert-utf8-domain)
+add_executable(${PROJECT_NAME}
+    convert_utf8_domain.cpp
+)
+target_link_libraries(${PROJECT_NAME}
+    PUBLIC
+        tld
+        PkgConfig::IDN2
+)
+install(
+    TARGETS
+        ${PROJECT_NAME}
+
+    RUNTIME DESTINATION
+        bin
+
+    COMPONENT
+        runtime
+)
+
 # vim: ts=4 sw=4 et

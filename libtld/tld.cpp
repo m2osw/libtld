@@ -41,6 +41,11 @@
 #include    <sstream>
 
 
+// idn2
+//
+#include    <idn2.h>
+
+
 // C
 //
 #if defined(MO_DARWIN)
@@ -1003,6 +1008,136 @@ enum tld_result tld_next_tld(struct tld_enumeration_state * state, struct tld_in
     return info->f_status == TLD_STATUS_VALID
                 ? TLD_RESULT_SUCCESS
                 : TLD_RESULT_INVALID;
+}
+
+
+/** \brief Verify that a domain name is valid.
+ *
+ * This function goes through a domain name and makes sure that all the
+ * characters are considered valid and the number of characters is not
+ * out of range. This should be used if the source of the domain name
+ * is not trusted (such as a cookie `Domain=...` parameter). Note that
+ * the tld() function does not apply most of these validations.
+ *
+ * \li The character must be one of [-A-Za-z0-9.-_].
+ * \li Segments cannot be separated by more than one period (`a..b.com`
+ *     is invalid).
+ * \li The string cannot start or with with a period or a dash.
+ * \li Segment cannot start or end with a dash.
+ * \li If a segment has two dashes at position 3 and 4, then they must
+ *     be preceded by "xn" and followed by valid punycode.
+ * \li The domain name as a whole cannot be more than 253 bytes.
+ * \li Any segment cannot be more than 63 characters.
+ * \li The input string cannot be nullptr or an empty string.
+ *
+ * The function returns TLD_RESULT_SUCCESS if all the tests pass.
+ *
+ * Punycode is verified using the idn2 library.
+ *
+ * \param[in] domain  The domain to be checked.
+ *
+ * \return TLD_RESULT_SUCCESS for valid domains, and another one of the
+ *         TLD_RESULT_... values on error.
+ */
+enum tld_result tld_validate_domain(char const * domain)
+{
+    if(domain == nullptr
+    || domain[0] == '\0')
+    {
+        return TLD_RESULT_NULL;
+    }
+
+    std::size_t const l(strlen(domain));
+    if(l > 253)
+    {
+        return TLD_RESULT_TOO_LONG;
+    }
+
+    // domains support upper and lower casing; to compare make sure you
+    // first transform your string to lowercase
+    //
+    int previous_character('\0');
+    std::size_t label_start(0);
+    bool has_punycode(false);
+    for(std::size_t i(0); i < l; ++i)
+    {
+        int c(static_cast<unsigned char>(domain[i]));
+        if((c < 'A' || c > 'Z')
+        && (c < 'a' || c > 'z')
+        && (c < '0' || c > '9')
+        && c != '.' && c != '-' && c != '_')
+        {
+            return TLD_RESULT_BAD_CHARACTER;
+        }
+
+        if(c == '.')
+        {
+            if(previous_character == '-'
+            || previous_character == '.'
+            || i == 0)
+            {
+                return TLD_RESULT_INVALID;
+            }
+            if(i - label_start > 63)
+            {
+                return TLD_RESULT_TOO_LONG;
+            }
+            label_start = i + 1;
+        }
+        else if(c == '-')
+        {
+            if(i == label_start)
+            {
+                return TLD_RESULT_INVALID;
+            }
+            if(i - label_start == 3
+            && previous_character == '-')
+            {
+                if((domain[label_start] | 0x20) != 'x' || (domain[label_start + 1] | 0x20) != 'n')
+                {
+                    // not a valid xn--<punycode>
+                    //
+                    return TLD_RESULT_BAD_DOMAIN;
+                }
+                has_punycode = true;
+            }
+        }
+        previous_character = c;
+    }
+
+    if(l - label_start > 63)
+    {
+        return TLD_RESULT_TOO_LONG;
+    }
+
+    if(previous_character == '-'
+    || previous_character == '.')
+    {
+        return TLD_RESULT_INVALID;
+    }
+
+    if(has_punycode)
+    {
+        // punycode expects lowercase
+        //
+        char lower_domain[256];
+        for(std::size_t i(0); i < l; ++i)
+        {
+            char const c(domain[i]);
+            lower_domain[i] = c >= 'A' && c <= 'Z' ? c | 0x20 : c;
+        }
+        lower_domain[l] = '\0';
+
+        char * unicode_out(nullptr);
+        int const r(idn2_to_unicode_8z8z(lower_domain, &unicode_out, 0));
+        idn2_free(unicode_out); // unused
+        if(r != IDN2_OK)
+        {
+            return TLD_RESULT_BAD_DOMAIN;
+        }
+    }
+
+    return TLD_RESULT_SUCCESS;
 }
 
 
@@ -2236,5 +2371,17 @@ enum tld_result tld_get_tag(struct tld_info *info, int tag_idx, struct tld_tag_d
 #ifdef __cplusplus
 }
 #endif
+
+
+enum tld_result tld_validate_domain(std::string const & domain)
+{
+    if(domain.find('\0') != std::string::npos)
+    {
+        return TLD_RESULT_BAD_CHARACTER;
+    }
+    return tld_validate_domain(domain.c_str());
+}
+
+
 
 // vim: ts=4 sw=4 et

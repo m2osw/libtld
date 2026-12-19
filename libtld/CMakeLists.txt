@@ -83,6 +83,10 @@ configure_file(
 add_library(${PROJECT_NAME} SHARED
     ${LIBTLD_SOURCES}
 )
+target_link_libraries(${PROJECT_NAME}
+    PUBLIC
+        PkgConfig::IDN2
+)
 add_dependencies(${PROJECT_NAME}
     tld_data
 )

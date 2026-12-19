@@ -29,19 +29,18 @@
  * cases which could be hard to expect in a full coverage test.
  */
 
-// libtld
-//
+/* libtld */
 #include    <libtld/tld.h>
 #include    <libtld/tld_data.h>
 #include    <libtld/tld_file.h>
 
 
-// C
-//
-#include    <string.h>
-#include    <stdlib.h>
-#include    <stdio.h>
+/* C */
+#include    <assert.h>
 #include    <limits.h>
+#include    <stdio.h>
+#include    <stdlib.h>
+#include    <string.h>
 
 
 
@@ -185,15 +184,15 @@ int cat_ext(int offset, char * uri)
 
 
 
-struct test_uris
+struct test_domain
 {
-    const char *        f_uri;
+    char const *        f_domain;
     enum tld_result     f_result;
     int                 f_offset;
 };
 
 
-const struct test_uris g_uris[] =
+const struct test_domain g_domains[] =
 {
     {
         "advisor-z2-ngprod-1997768525.us-west-2.elb.amazonaws.com",
@@ -270,6 +269,11 @@ const struct test_uris g_uris[] =
         TLD_RESULT_BAD_URI,
         -1,
     },
+    {
+        "ending.dot.com.",
+        TLD_RESULT_NOT_FOUND,
+        -1,
+    },
 };
 
 
@@ -280,32 +284,32 @@ const struct test_uris g_uris[] =
  */
 void test_specific()
 {
-    for(size_t idx = 0; idx < sizeof(g_uris) / sizeof(g_uris[0]); ++idx)
+    for(size_t idx = 0; idx < sizeof(g_domains) / sizeof(g_domains[0]); ++idx)
     {
         struct tld_info info;
-        enum tld_result r = tld(g_uris[idx].f_uri, &info);
+        enum tld_result r = tld(g_domains[idx].f_domain, &info);
         if(verbose)
         {
             fprintf(
                   stderr
-                , "info: URI \"%s\" returned %d and TLD is \"%s\"\n"
-                , g_uris[idx].f_uri
+                , "info: domain \"%s\" returned %d and TLD is \"%s\"\n"
+                , g_domains[idx].f_domain
                 , r
-                , g_uris[idx].f_uri + info.f_offset);
+                , g_domains[idx].f_domain + info.f_offset);
         }
 
-        if(r != g_uris[idx].f_result)
+        if(r != g_domains[idx].f_result)
         {
-            fprintf(stderr, "error: testing URI \"%s\" got result %d, expected %d and TLD of \"%s\"\n",
-                        g_uris[idx].f_uri, r, g_uris[idx].f_result,
-                        g_uris[idx].f_uri + g_uris[idx].f_offset);
+            fprintf(stderr, "error: testing domain \"%s\" got result %d, expected %d and TLD of \"%s\"\n",
+                        g_domains[idx].f_domain, r, g_domains[idx].f_result,
+                        g_domains[idx].f_domain + g_domains[idx].f_offset);
             ++err_count;
         }
-        else if(info.f_offset != g_uris[idx].f_offset)
+        else if(info.f_offset != g_domains[idx].f_offset)
         {
-            fprintf(stderr, "error: testing URI \"%s\" got offset %d, expected %d and TLD of \"%s\"\n",
-                        g_uris[idx].f_uri, info.f_offset, g_uris[idx].f_offset,
-                        g_uris[idx].f_uri + info.f_offset);
+            fprintf(stderr, "error: testing domain \"%s\" got offset %d, expected %d and TLD of \"%s\"\n",
+                        g_domains[idx].f_domain, info.f_offset, g_domains[idx].f_offset,
+                        g_domains[idx].f_domain + info.f_offset);
             ++err_count;
         }
     }
@@ -810,6 +814,159 @@ void test_tags()
 }
 
 
+void test_domain_validity()
+{
+    enum tld_result r = tld_validate_domain(NULL);
+    if(r != TLD_RESULT_NULL)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a NULL pointer.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("");
+    if(r != TLD_RESULT_NULL)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for an empty string.\n");
+        ++err_count;
+    }
+
+    char const * const too_long = "01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123";
+    assert(strlen(too_long) > 253);
+    r = tld_validate_domain(too_long);
+    if(r != TLD_RESULT_TOO_LONG)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for too long a domain name.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("bad:character.com");
+    if(r != TLD_RESULT_BAD_CHARACTER)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a domain name including a bad character.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("bad\x01" "character.com");
+    if(r != TLD_RESULT_BAD_CHARACTER)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a domain name including a bad character.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("-start-dash.com"); // very start is a special case
+    if(r != TLD_RESULT_INVALID)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a domain name starting with a dash.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("sub-domain.-start-dash.com"); // not the very start must fail too
+    if(r != TLD_RESULT_INVALID)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a domain name starting with a dash.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("end-dash-.com");
+    if(r != TLD_RESULT_INVALID)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a domain name ending with a dash.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("end-dash.com-"); // very end is a special case
+    if(r != TLD_RESULT_INVALID)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a domain TLD ending with a dash.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("segment.too.long.0123456789012345678901234567890123456789012345678901234567890123.com");
+    if(r != TLD_RESULT_TOO_LONG)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for too long a domain segment.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("TLD.too.long.0123456789012345678901234567890123456789012345678901234567890123");
+    if(r != TLD_RESULT_TOO_LONG)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for too long a domain TLD.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("double--dash-ok.com");
+    if(r != TLD_RESULT_SUCCESS)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return success for a legal double dash.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("ab--dash-not-ok.com");
+    if(r != TLD_RESULT_BAD_DOMAIN)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for an invalid double dash.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("xn--mnchen-3ya.com");
+    if(r != TLD_RESULT_SUCCESS)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a valid xn--.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("XN--Mnchen-3YA.com");
+    if(r != TLD_RESULT_SUCCESS)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a valid XN--.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("xn--severl-MTA.xn--SEGMNTS-d9a.XN--wth-uta.Xn--pny-hoa.xN--cde-kna.XN--MARKR-ESA.com");
+    if(r != TLD_RESULT_SUCCESS)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for many valid xn--.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("xn--bad-000.com");
+    if(r != TLD_RESULT_BAD_DOMAIN)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for bad punycode.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("double--dot..com");
+    if(r != TLD_RESULT_INVALID)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for an invalid double dot.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain(".starting-dot.com");
+    if(r != TLD_RESULT_INVALID)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a starting dot.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("..double-starting-dot.com");
+    if(r != TLD_RESULT_INVALID)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for an invalid (double) starting dot.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("ending-dot.com.");
+    if(r != TLD_RESULT_INVALID)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for an invalid double ending dot.\n");
+        ++err_count;
+    }
+}
+
+
 
 
 int main(int argc, char *argv[])
@@ -840,6 +997,7 @@ int main(int argc, char *argv[])
     test_unknown();
     test_invalid();
     test_tags();
+    test_domain_validity();
     free_tlds();
 
     if(err_count)

@@ -30,6 +30,7 @@
 // C++
 //
 #include    <fstream>
+#include    <iomanip>
 #include    <iostream>
 #include    <sstream>
 
@@ -174,7 +175,9 @@ void compiler::run()
     std::cout << "Total string length:      " << c.get_string_manager().total_length() << "\n";
     std::cout << "Included strings:         " << c.get_string_manager().included_count() << " (saved length: " << c.get_string_manager().included_length() << ")\n";
     std::cout << "Mergeable strings:        " << c.get_string_manager().merged_count() << " (saved length: " << c.get_string_manager().merged_length() << ")\n";
-    std::cout << "Compressed string length: " << c.get_string_manager().compressed_length() << std::endl;
+    double const percent_compression(static_cast<double>(c.get_string_manager().compressed_length()) / static_cast<double>(c.get_string_manager().total_length()));
+    std::cout << "Compressed string length: " << c.get_string_manager().compressed_length()
+                << " (saving " << std::setprecision(2) << std::fixed << (1.0 - percent_compression) * 100.0 << "%)" << std::endl;
     // TODO: add info about tags
 
     if(f_output_json)

@@ -36,6 +36,10 @@ endif()
 # specific to that project)
 #
 find_package(SnapCMakeModules REQUIRED)
+find_package(PkgConfig        REQUIRED)
+
+pkg_check_modules(IDN2 REQUIRED IMPORTED_TARGET libidn2)
+
 
 SnapGetVersion(LIBTLD ${CMAKE_CURRENT_SOURCE_DIR})
 

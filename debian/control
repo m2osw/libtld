@@ -5,6 +5,7 @@ Build-Depends: cmake,
     debhelper-compat (= 13),
     doxygen,
     graphviz,
+    libidn2-dev,
     snapcmakemodules (>= 1.0.35.3~jammy)
 Standards-Version: 3.9.4
 Section: libs

@@ -135,8 +135,20 @@ void check_uri(char const * uri)
             detail = "bad URI or domain name";
             break;
 
+        case TLD_RESULT_BAD_DOMAIN:
+            detail = "bad domain name";
+            break;
+
+        case TLD_RESULT_BAD_CHARACTER:
+            detail = "bad character";
+            break;
+
         case TLD_RESULT_NOT_FOUND:
             detail = "TLD not found";
+            break;
+
+        case TLD_RESULT_TOO_LONG:
+            detail = "domain or segment too long";
             break;
 
         }

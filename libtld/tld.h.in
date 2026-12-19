@@ -94,11 +94,14 @@ enum tld_status
 enum tld_result
 {
     TLD_RESULT_SUCCESS,
-    TLD_RESULT_INVALID,   /* TLD not acceptable (reserved, deprecated, etc.) */
-    TLD_RESULT_NULL,      /* URI is a NULL pointer or empty string */
-    TLD_RESULT_NO_TLD,    /* no '.' in the URI */
-    TLD_RESULT_BAD_URI,   /* URI includes two '.' one after another or some other problem */
+    TLD_RESULT_INVALID,         /* TLD not acceptable (reserved, deprecated, etc.) */
+    TLD_RESULT_NULL,            /* domain/URI is a NULL pointer or empty string */
+    TLD_RESULT_NO_TLD,          /* no '.' in the URI */
+    TLD_RESULT_BAD_URI,         /* URI includes two '.' one after another or some other problem */
+    TLD_RESULT_BAD_DOMAIN,      /* domain name includes two '.' one after another or some other problem */
+    TLD_RESULT_BAD_CHARACTER,   /* found an invalid character (control, non-UTF-8 sequence, etc.) */
     TLD_RESULT_NOT_FOUND,
+    TLD_RESULT_TOO_LONG,        /* a full domain name maximum length is 253 and a segment is 63 */
 };
 
 struct tld_info
@@ -136,7 +139,8 @@ extern LIBTLD_EXPORT const char *tld_version();
 
 
 extern LIBTLD_EXPORT void                       tld_clear_info(struct tld_info * info);
-extern LIBTLD_EXPORT enum tld_result            tld(const char *uri, struct tld_info * info);
+extern LIBTLD_EXPORT enum tld_result            tld_validate_domain(char const * domain);
+extern LIBTLD_EXPORT enum tld_result            tld(char const * domain, struct tld_info * info);
 extern LIBTLD_EXPORT enum tld_result            tld_load_tlds(const char *filename, int fallback);
 extern LIBTLD_EXPORT const struct tld_file *    tld_get_tlds();
 extern LIBTLD_EXPORT void                       tld_free_tlds();
@@ -192,7 +196,8 @@ extern LIBTLD_EXPORT int tld_email_next(struct tld_email_list *list, struct tld_
 #include    <stdexcept>
 
 
-struct invalid_domain : public std::runtime_error
+struct invalid_domain
+    : public std::runtime_error
 {
     invalid_domain(const char *what_str = "this tld object is not currently valid") : runtime_error(what_str) {}
 };
@@ -201,20 +206,22 @@ struct invalid_domain : public std::runtime_error
 class LIBTLD_EXPORT tld_object
 {
 public:
-    tld_object(char const * domain_name = nullptr);
-    tld_object(const std::string& domain_name);
-    void set_domain(const char *domain_name);
-    void set_domain(const std::string& domain_name);
-    tld_result result() const;
-    tld_status status() const;
-    bool is_valid() const;
-    std::string domain() const;
-    std::string sub_domains() const;
-    std::string full_domain() const;
-    std::string domain_only() const;
-    std::string tld_only() const;
-    tld_category category() const;
-    std::string country() const;
+                    tld_object(char const * domain_name = nullptr);
+                    tld_object(const std::string& domain_name);
+
+    void            set_domain(const char *domain_name);
+    void            set_domain(const std::string& domain_name);
+    tld_result      result() const;
+    tld_status      status() const;
+    bool            is_valid() const;
+    std::string     domain() const;
+    std::string     sub_domains() const;
+    std::string     full_domain() const;
+    std::string     domain_only() const;
+    std::string     tld_only() const;
+    tld_category    category() const;
+    std::string     country() const;
+
 private:
     std::string f_domain = std::string();
     tld_info    f_info   = tld_info();
@@ -260,6 +267,10 @@ private:
     mutable int         f_pos        = 0;
     tld_email_list_t    f_email_list = tld_email_list_t();
 };
+
+
+enum tld_result tld_validate_domain(std::string const & domain);
+
 #endif
 /*#ifdef __cplusplus*/
 
