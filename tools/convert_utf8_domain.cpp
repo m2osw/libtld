@@ -52,8 +52,6 @@
 #include    <idn2.h>
 
 
-bool g_strict = false;
-
 
 std::string to_lower(std::string const & s)
 {
@@ -138,7 +136,7 @@ void usage()
                  " -h | --help       prints out this help screen and exits.\n"
                  " -d | --decode     use the decoder; input should be punycode domain names.\n"
                  " -e | --encode     use the encoder; input should be UTF-8 domain names.\n"
-                 " -s | --strict     use strict encoder.\n"
+                 " -V | --version    output the version and exit.\n"
                  " -                 read domain names from stdin.\n"
                  " domain ...        one or more domain names to convert.\n";
 }
@@ -170,9 +168,10 @@ int main(int argc, char *argv[])
                 {
                     decode = false;
                 }
-                else if(strcmp(argv[idx], "--strict") == 0)
+                else if(strcmp(argv[idx], "--version") == 0)
                 {
-                    g_strict = true;
+                    std::cout << LIBTLD_VERSION << std::endl;
+                    return 1;
                 }
                 else
                 {
@@ -208,9 +207,9 @@ int main(int argc, char *argv[])
                         help = true;
                         break;
 
-                    case 's':
-                        g_strict = true;
-                        break;
+                    case 'V':
+                        std::cout << LIBTLD_VERSION << std::endl;
+                        return 1;
 
                     default:
                         std::cerr

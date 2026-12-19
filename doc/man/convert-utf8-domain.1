@@ -1,0 +1,97 @@
+.TH CONVERT-UTF8-DOMAIN 1 "December 2021" "libtld 2.x" "User Commands"
+.SH NAME
+convert-utf0-domain \- Convert a domain name between UTF-8 and Punycode
+.SH SYNOPSIS
+.B convert-utf8-domain
+[-h|--help] [-d|--decode] [-e|--encode] [-] [domain ...]
+.SH DESCRIPTION
+Convert a UTF-8 domain name to Punycode or vice versa.
+.P
+Domain names are limited to a few ASCII characters:
+A-Z, a-z, 0-9, '.', '_', and '-'. In order to support regional letters,
+Punycode was introduced. This allows for the encoding of Unicode
+characters using those basic ASCII characters. For example, the
+domain name "münchen.de" is not a valid DNS name. To make it valid,
+you can use the
+.B convert-utf8-domain
+command:
+.P
+.RS 4
+.nf
+.B convert-utf8-domain münchen.de
+.fi
+.RE
+.P
+and it outputs the encoded version:
+.P
+.RS 4
+.nf
+.B xn--mnchen-3ya.de
+.fi
+.RE
+.P
+which a DNS system is able to convert to an IP address.
+.SS "Options:"
+.TP
+\fB\-d\fR, \fB\-\-decode\fR
+decode the input domain names from Punycode back to UTF-8
+.TP
+\fB\-e\fR, \fB\-\-encode\fR
+encode the input domain names from UTF-8 to Punycode; this is the default
+so it is not necessary to specify that option
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+print the help screen, then exit
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+print the libtld version number, then exit
+.TP
+\fB\-\fR
+take the domain names from stdin; one domain name per line; at the moment
+there is no trimming of starting/ending spaces so you must make sure only
+the domain name appears on the line
+.TP
+\fB[domain ...]\fR
+one or more domain name to convert as per --decode or --encode
+.PP
+The last of \fB\-\-decode\fR and \fB\-\-encode\fR command line options is
+effective. By default, the command encodes UTF-8 to Punycode (\fB\-\-encode\fR).
+.PP
+The \fB\-\fR command line option tells the converter to read the domain
+names from stdin. That input must be exactly one domain name per line
+with no whitespaces whatsoever.
+.PP
+The command outputs the result in stdout. The output can be discarded if
+the command is used only to validate the domain name characters for
+valid UTF-8 (\fB\-\-encode\fR) or valid Punycode (\fB\-\-decode\fR):
+.P
+.RS 4
+.nf
+.B if convert-utf8-domain münchen.de >/dev/null; then echo Valid; fi
+.fi
+.RE
+.P
+.PP
+.B WARNING:
+At the moment, this command does not verify the TLD. Only that the
+characters that compose the specified domains are valid as per DNS
+or Unicode UTS #46 for UTF-8.
+.SH AUTHOR
+Written by Alexis Wilke <alexis@m2osw.com>.
+.SH "REPORTING BUGS"
+Report bugs to <https://github.com/m2osw/libtld/issues>.
+.br
+libtld home page: <https://snapwebsites.org/project/libtld>.
+.SH COPYRIGHT
+Copyright \(co 2011-2026  Made to Order Software Corp.  All Rights Reserved
+.br
+License: MIT
+.br
+This is free software: you are free to change and redistribute it.
+.br
+There is NO WARRANTY, to the extent permitted by law.
+.SH "SEE ALSO"
+.BR validate-tld (1),
+.BR tldc (1),
+.BR tld (3),
+.BR tld.ini (5).
