@@ -184,10 +184,13 @@ enum tld_file_error
 
 enum tld_file_error             tld_file_load(const char * filename, struct tld_file ** file);
 const char *                    tld_file_errstr(enum tld_file_error err);
-const struct tld_description *  tld_file_description(struct tld_file const * file, uint32_t id);
-const struct tld_tag *          tld_file_tag(struct tld_file const * file, uint32_t id);
-const char *                    tld_file_string(struct tld_file const * file, uint32_t id, uint32_t * length);
-char *                          tld_file_to_json(struct tld_file const * file);
+uint32_t                        tld_file_description_count(const struct tld_file * file);
+const struct tld_description *  tld_file_description(const struct tld_file * file, uint32_t id);
+uint32_t                        tld_file_tag_count(struct tld_file const * file);
+const struct tld_tag *          tld_file_tag(const struct tld_file * file, uint32_t id);
+uint32_t                        tld_file_string_count(const struct tld_file * file);
+const char *                    tld_file_string(const struct tld_file * file, uint32_t id, uint32_t * length);
+char *                          tld_file_to_json(const struct tld_file * file);
 void                            tld_file_free(struct tld_file ** file);
 
 

@@ -36,6 +36,7 @@
 
 // C++
 //
+#include    <cstdint>
 #include    <fstream>
 #include    <iostream>
 #include    <sstream>
@@ -349,7 +350,13 @@ const char *tld_file_errstr(tld_file_error err)
 }
 
 
-tld_description const * tld_file_description(tld_file const * file, uint32_t id)
+std::uint32_t tld_file_description_count(tld_file const * file)
+{
+    return file->f_descriptions_count;
+}
+
+
+tld_description const * tld_file_description(tld_file const * file, std::uint32_t id)
 {
     if(id >= file->f_descriptions_count)
     {
@@ -359,13 +366,52 @@ tld_description const * tld_file_description(tld_file const * file, uint32_t id)
 }
 
 
-tld_tag const * tld_file_tag(tld_file const * file, uint32_t id)
+/** \brief Retrieve the number of tag name/value.
+ *
+ * This function returns the number of tag names and tag values. That is,
+ * this number is 2x the total number of tags.
+ *
+ * \param[in] tld_file  Pointer to the TLD file to read from.
+ *
+ * \return The number of tags times 2.
+ */
+std::uint32_t tld_file_tag_count(tld_file const * file)
+{
+    return file->f_tags_size;
+}
+
+
+/** \brief Retrieve a tag at identifier \p id.
+ *
+ * This function retrieves the tag at the specified \p id which represents
+ * an index. The index is not multiplied by 2 by the function (this may
+ * change later). You must make sure to call the function with an even
+ * number (0, 2, 4, etc.) so you can retrieve the tag name and the
+ * next index is the tag value.
+ *
+ * \note
+ * The index is 0 based.
+ *
+ * \param[in] id  The tag identifier (an index).
+ *
+ * \return A pointer to the retrieved tag name. The value is at that
+ * location + 1.
+ *
+ * \sa tld_file_tag_count()
+ */
+tld_tag const * tld_file_tag(tld_file const * file, std::uint32_t id)
 {
     if(id + 1 >= file->f_tags_size)
     {
         return nullptr;
     }
     return reinterpret_cast<tld_tag *>(file->f_tags + id);
+}
+
+
+std::uint32_t tld_file_string_count(tld_file const * file)
+{
+    return file->f_strings_count;
 }
 
 

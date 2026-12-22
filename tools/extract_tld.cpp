@@ -29,6 +29,7 @@
 
 // C++
 //
+#include    <cstdint>
 #include    <fstream>
 #include    <iostream>
 #include    <sstream>
@@ -66,7 +67,7 @@ bool has_tld_file()
     {
         ++g_errcnt;
         std::cerr
-            << "error: not loaded TLD file, try --input before other options.\n";
+            << "error: no TLD file loaded, try --input before other options.\n";
         return false;
     }
 
@@ -81,8 +82,20 @@ void print_string(int index, bool newline = true)
         return;
     }
 
-    uint32_t l;
-    const char *str = tld_file_string(g_tld_file, index, &l);
+    std::uint32_t l;
+    char const * str = tld_file_string(g_tld_file, index, &l);
+    if(str == nullptr)
+    {
+        ++g_errcnt;
+        std::cerr
+            << "error: string["
+            << index
+            << "] not found (index too large? range=[1.."
+            << tld_file_string_count(g_tld_file)
+            << "]).\n";
+        return;
+    }
+
     std::string s(str, l);
 
     std::cout << "tld_string[" << index << "] = \"" << s << "\".";
@@ -92,6 +105,7 @@ void print_string(int index, bool newline = true)
     }
 }
 
+
 void print_tag(int index, bool one_line = false)
 {
     if(!has_tld_file())
@@ -99,14 +113,16 @@ void print_tag(int index, bool one_line = false)
         return;
     }
 
-    const tld_tag *tag(tld_file_tag(g_tld_file, index));
+    tld_tag const * tag(tld_file_tag(g_tld_file, index));
     if(tag == nullptr)
     {
         ++g_errcnt;
         std::cerr
             << "error: tag["
             << index
-            << "] not found (index too large?).\n";
+            << "] not found (index too large? range=[0.."
+            << tld_file_tag_count(g_tld_file) / 2 - 1
+            << "]).\n";
         return;
     }
 
@@ -131,14 +147,16 @@ void print_tld(int index)
         return;
     }
 
-    const tld_description *tld(tld_file_description(g_tld_file, index));
+    tld_description const *tld(tld_file_description(g_tld_file, index));
     if(tld == nullptr)
     {
         ++g_errcnt;
         std::cerr
             << "error: tld["
             << index
-            << "] not found (index too large?).\n";
+            << "] not found (index too large? range=[0.."
+            << tld_file_description_count(g_tld_file) - 1
+            << "]).\n";
         return;
     }
 
@@ -146,26 +164,26 @@ void print_tld(int index)
         << static_cast<int>(tld->f_status)
         << " ("
         << tld_status_to_string(static_cast<tld_status>(tld->f_status))
-        << ")\n";
+        << ")" << std::endl;
 
     std::cout << "tld[" << index << "].f_exception_level = "
         << static_cast<int>(tld->f_exception_level)
-        << "\n";
+        << std::endl;
 
-    if(tld->f_exception_apply_to != SHRT_MAX)
+    if(tld->f_exception_apply_to != USHRT_MAX)
     {
-        std::cout << "tld[" << index << "].f_exception_apply_to =\n\n";
+        std::cout << "tld[" << index << "].f_exception_apply_to =\n{\n";
         print_tld(tld->f_exception_apply_to);
-        std::cout << "\n";
+        std::cout << "}" << std::endl;
     }
 
     std::cout << "tld[" << index << "].f_start_offset = "
         << tld->f_start_offset
-        << "\n";
+        << std::endl;
 
     std::cout << "tld[" << index << "].f_end_offset = "
         << tld->f_end_offset
-        << "\n";
+        << std::endl;
 
     std::cout << "tld[" << index << "].f_tld = ";
     print_string(tld->f_tld);
@@ -206,11 +224,11 @@ int main(int argc, char * argv[])
                 std::cout << "Usage: extract-tld <opts>\n"
                     "where <opts> is one or more of:\n"
                     "  --help | -h           print this help screen\n"
+                    "  --string | -s <index> print string at that index\n"
                     "  --tag | -T <index>    print tag at that index out of all the tags\n"
                     "  --tld | -t <offset>   retrieve that specific TLD\n"
-                    "  --string | -s <index> print string at that index\n"
                     "  --version | -V        print out the version and exit\n"
-                    "  --input <filename>    use <filename> as the TLD file to read from\n"
+                    "  --input <filename>    use <filename> of the TLD file to read from\n"
                     ;
                 return 1;
             }
@@ -247,7 +265,8 @@ int main(int argc, char * argv[])
                 }
                 else
                 {
-                    print_tag(atoi(argv[i]));
+                    uint32_t const id(atoi(argv[i]));
+                    print_tag(id * 2); // tags are name/value pairs
                 }
             }
             else if(strcmp(argv[i], "-t") == 0

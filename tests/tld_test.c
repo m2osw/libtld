@@ -102,7 +102,7 @@ void free_tlds()
  * descriptions.
  *
  * \param[in] offset  The offset in the tld_descriptions table
- * \param[in] uri  The URI buffer
+ * \param[in,out] uri  The URI buffer
  *
  * \return true if the first TLD is a star ("*").
  */
@@ -343,7 +343,7 @@ void test_all()
     struct tld_info                 info;
     char                            uri[256], extension_uri[256];
     char const *                    name;
-    uint32_t                        i, j, l, p, max_subdomains;
+    uint32_t                        i, j, l, p, offset, max_subdomains;
     int                             has_star, sub_has_star;
     enum tld_result                 r;
     struct tld_description const  * tld_desc;
@@ -487,24 +487,62 @@ void test_all()
                 }
                 if(sub_has_star)
                 {
-                    /* this is a special case, an entry such as:
-                     *
-                     *     *.blah.com
-                     *
-                     * and that means the result is going to be SUCCESS
-                     * and VALID...
-                     */
-                    if(r != TLD_RESULT_SUCCESS
-                    || info.f_status != TLD_STATUS_VALID)
+                    if(tld_desc->f_status == TLD_STATUS_UNUSED)
                     {
-                        fprintf(stderr, "error: domain name for \"%s\" (%d) could not be extracted as expected (returned: %d) [1]\n",
+                        /* this is a special case, an entry such as:
+                         *
+                         *     *.blah.com
+                         *
+                         * and when the status in the TLDS file is UNUSED,
+                         * it means the result is going to be SUCCESS
+                         * and VALID...
+                         */
+                        if(info.f_status == TLD_STATUS_VALID)
+                        {
+                            if(r != TLD_RESULT_SUCCESS)
+                            {
+                                fprintf(stderr, "error: domain name for \"%s\" (%d) could not be extracted as expected (returned: %d) [1]\n",
+                                        uri, i, r);
+                                ++err_count;
+                            }
+                        }
+                        else if(info.f_status == TLD_STATUS_DEPRECATED)
+                        {
+                            if(r != TLD_RESULT_INVALID)
+                            {
+                                fprintf(stderr, "error: domain name for \"%s\" (%d) could not be extracted as expected (returned: %d) [2]\n",
+                                        uri, i, r);
+                                ++err_count;
+                            }
+                        }
+                    }
+                    else if(tld_desc->f_status == TLD_STATUS_DEPRECATED)
+                    {
+                        /* this is a special case, an entry such as
+                         *
+                         *     *.blah,com
+                         *
+                         * was deprecated so we expected all the statuses
+                         * and results to be DEPRECATED.
+                         */
+                        if(r != TLD_RESULT_INVALID
+                        || info.f_status != TLD_STATUS_DEPRECATED)
+                        {
+                            fprintf(stderr, "error: domain name for \"%s\" (%d) could not be extracted as expected (returned: %d, info status: %d) [3]\n",
+                                    uri, i, r, info.f_status);
+                            ++err_count;
+                        }
+                    }
+                    else
+                    {
+                        fprintf(stderr, "error: unexpected status for domain name \"%s\" (%d) URI (expects UNUSED or DEPRECATED; returned: %d).\n",
                                 uri, i, r);
                         ++err_count;
                     }
                 }
                 else if(r != TLD_RESULT_INVALID)
                 {
-                    fprintf(stderr, "error: domain name for \"%s\" (%d) could not be extracted as expected (returned: %d) [2]\n",
+                    fprintf(stderr, "error: domain name for \"%s\" (%d) could not be extracted as expected (returned: %d) [4]\n",
                             uri, i, r);
                     ++err_count;
                 }
@@ -514,7 +552,7 @@ void test_all()
                     cat_ext(p, extension_uri);
                     if(strcmp(info.f_tld, extension_uri) != 0)
                     {
-                        fprintf(stderr, "error: other domain name for \"%s\" (%d) could not be extracted successfully (returned: %d/%s != %s) [1]\n",
+                        fprintf(stderr, "error: other domain name for \"%s\" (%d) could not be extracted successfully (returned: %d/%s != %s) [5]\n",
                                 uri, i, r, info.f_tld, extension_uri);
                         ++err_count;
                     }
@@ -523,12 +561,35 @@ void test_all()
                         fprintf(stderr, "?? invalid: \"%s\" -> \"%s\"\n", uri, info.f_tld); 
                     */
                 }
+                else if(has_star)
+                {
+                    // if there is a start, the entry may be deprecated
+                    // we still need to find the correct domain
+                    //
+                    offset = info.f_offset;
+                    if(offset != 0)
+                    {
+                        ++offset;
+                    }
+                    if(strncmp(uri + offset, "domain-name", 11) != 0)
+                    {
+                        fprintf(stderr, "error: other domain name for \"%s\" (%d) could not be extracted successfully (returned: %d/%.11s offset %d) [6]\n",
+                                uri, i, r, uri + offset, offset);
+                        ++err_count;
+                    }
+                }
                 else
                 {
-                    if(strncmp(uri + info.f_offset - 11, "domain-name", 11) != 0)
+                    if(info.f_offset < 11)
                     {
-                        fprintf(stderr, "error: other domain name for \"%s\" (%d) could not be extracted successfully (returned: %d/%s) [2]\n",
-                                uri, i, r, info.f_tld);
+                        fprintf(stderr, "error: while checking \"%s\" (%d) found an invalid offset (%d < 11).\n",
+                                uri, i, info.f_offset);
+                        ++err_count;
+                    }
+                    else if(strncmp(uri + info.f_offset - 11, "domain-name", 11) != 0)
+                    {
+                        fprintf(stderr, "error: other domain name for \"%s\" (%d) could not be extracted successfully (returned: %d/%.11s offset %d) [7]\n",
+                                uri, i, r, uri + info.f_offset - 11, info.f_offset);
                         ++err_count;
                     }
                     /*

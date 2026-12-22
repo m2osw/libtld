@@ -1307,6 +1307,7 @@ bool tld_compiler::compile()
     {
         return false;
     }
+    f_filename.clear(); // we lose the ability of showing a filename at this point
 
     define_default_category();
     if(get_errno() != 0)
@@ -2700,13 +2701,10 @@ void tld_compiler::output_tlds(std::ostream & out)
     out.write(reinterpret_cast<char const *>(&string_lengths_hunk), sizeof(string_lengths_hunk));
     for(string_id_t idx(1); idx <= f_strings_count; ++idx)
     {
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wpedantic"
         tld_string_length length =
         {
             .f_string_length = static_cast<uint16_t>(f_strings.get_string(idx).length()),
         };
-#pragma GCC diagnostic pop
         out.write(reinterpret_cast<char const *>(&length), sizeof(length));
     }
 

@@ -157,10 +157,9 @@ void compiler::run()
         ++f_errcnt;
         std::cerr
             << "error:"
-            << c.get_filename()
-            << ":"
-            << c.get_line()
-            << ": "
+            << (c.get_filename().empty() ? "" : c.get_filename() + ":")
+            << (c.get_filename().empty() ? "" : std::to_string(c.get_line()) + ":")
+            << " "
             << c.get_errmsg()
             << " (errno: "
             << c.get_errno()
