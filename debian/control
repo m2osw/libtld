@@ -6,7 +6,8 @@ Build-Depends: cmake,
     doxygen,
     graphviz,
     libidn2-dev,
-    snapcmakemodules (>= 1.0.35.3~jammy)
+    pkg-config,
+    snapcmakemodules (>= 1.0.73.0~jammy)
 Standards-Version: 3.9.4
 Section: libs
 Homepage: https://snapwebsites.org/project/libtld
