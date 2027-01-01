@@ -1059,18 +1059,16 @@ enum tld_result tld_validate_domain(char const * domain)
     int previous_character('\0');
     std::size_t label_start(0);
     bool has_punycode(false);
+    bool has_alpha(false);
     for(std::size_t i(0); i < l; ++i)
     {
         int c(static_cast<unsigned char>(domain[i]));
-        if((c < 'A' || c > 'Z')
-        && (c < 'a' || c > 'z')
-        && (c < '0' || c > '9')
-        && c != '.' && c != '-' && c != '_')
+        if((c >= 'A' && c <= 'Z')
+        || (c >= 'a' && c <= 'z'))
         {
-            return TLD_RESULT_BAD_CHARACTER;
+            has_alpha = true;
         }
-
-        if(c == '.')
+        else if(c == '.')
         {
             if(previous_character == '-'
             || previous_character == '.'
@@ -1083,6 +1081,7 @@ enum tld_result tld_validate_domain(char const * domain)
                 return TLD_RESULT_TOO_LONG;
             }
             label_start = i + 1;
+            has_alpha = false;
         }
         else if(c == '-')
         {
@@ -1102,6 +1101,11 @@ enum tld_result tld_validate_domain(char const * domain)
                 has_punycode = true;
             }
         }
+        else if((c < '0' || c > '9') && c != '_')
+        {
+            return TLD_RESULT_BAD_CHARACTER;
+        }
+
         previous_character = c;
     }
 
@@ -1111,7 +1115,8 @@ enum tld_result tld_validate_domain(char const * domain)
     }
 
     if(previous_character == '-'
-    || previous_character == '.')
+    || previous_character == '.'
+    || !has_alpha)
     {
         return TLD_RESULT_INVALID;
     }

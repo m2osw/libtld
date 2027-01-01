@@ -142,7 +142,7 @@ int cat_ext(int offset, char * uri)
     if(!has_star)
     {
         *d++ = '.';
-        for(; *name != '\0' && l > 0; --l)
+        for(; l > 0 && *name != '\0'; --l)
         {
             *d++ = *name++;
         }
@@ -911,6 +911,48 @@ void test_domain_validity()
     if(r != TLD_RESULT_BAD_CHARACTER)
     {
         fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a domain name including a bad character.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("digits.123"); // TLD cannot just be digits
+    if(r != TLD_RESULT_INVALID)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a domain name ending with a number.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("127.0.0.1"); // an IPv4 is not a domain name
+    if(r != TLD_RESULT_INVALID)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for an IPv4 address.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("127.com"); // a number within the domain name is okay
+    if(r != TLD_RESULT_SUCCESS)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a domain name which is just digits.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("[::]"); // an IPv6 with brackets
+    if(r != TLD_RESULT_BAD_CHARACTER)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a bracketed IPv6 address.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("::1"); // an IPv6 without brackets
+    if(r != TLD_RESULT_BAD_CHARACTER)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a non-bracketed IPv6 address.\n");
+        ++err_count;
+    }
+
+    r = tld_validate_domain("a334:3421:10ab:3422:4bbf:f899:3ade:3221"); // a full IPv6 address
+    if(r != TLD_RESULT_BAD_CHARACTER)
+    {
+        fprintf(stderr, "error: tld_validate_domain() did not return the correct value for a full IPv6 address.\n");
         ++err_count;
     }
 
